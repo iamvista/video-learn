@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.DS_Store
+# outputs never belong in the repo (transcripts are third-party content)
+video-learn/
+notes/
+drafts/
+LEARNING-LOG.md
+*.vtt
+*.mp4
+*.m4a
+transcript.json
