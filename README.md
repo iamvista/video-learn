@@ -14,7 +14,7 @@ video-learn takes the opposite default:
 
 - **Compare first.** Each technique is checked against installed skills, instruction files, and memory before it is judged. Hits are opened and read, not judged from a one-line description.
 - **Four verdicts.** Already have / Improve / New / Skip, each with evidence.
-- **Drafts, not installs.** Drafts live outside every skills folder, so the agent can never load an unapproved one. Each draft comes with an acceptance test.
+- **Drafts, not installs.** Drafts live outside every skills folder, so by default the agent never loads an unapproved one. Each draft comes with an acceptance test.
 - **Zero drafts is normal.** "You already have this" is a useful answer: it saves you the time.
 
 ## Requirements
@@ -44,12 +44,19 @@ Or just say "learn this video for me" with a link.
 
 | Output | Default location |
 |---|---|
-| Notes | `~/video-learn/notes/<upload-date>-<slug>.md` |
-| Transcript | `~/video-learn/notes/<upload-date>-<slug>-transcript.md` |
+| Notes | `~/video-learn/notes/<date>-<slug>.md` |
+| Transcript | `~/video-learn/notes/<date>-<slug>-transcript.md` |
+| Transcript cache | `~/video-learn/cache/` |
 | Drafts (only if needed) | `~/video-learn/drafts/<date>-<slug>/` |
 | Learning log | `~/video-learn/LEARNING-LOG.md` |
 
-Change the base folder with `VIDEO_LEARN_HOME`, or set `VIDEO_LEARN_NOTES_DIR` / `VIDEO_LEARN_DRAFTS_DIR` individually (for example, point notes at an Obsidian vault).
+| Variable | Purpose |
+|---|---|
+| `VIDEO_LEARN_HOME` | Base folder (default `~/video-learn`) |
+| `VIDEO_LEARN_NOTES_DIR` | Notes folder, e.g. inside an Obsidian vault |
+| `VIDEO_LEARN_DRAFTS_DIR` | Drafts folder. Keep it outside any `skills/` folder; the skill refuses otherwise |
+| `VIDEO_NOTES_DIR` | Where video-notes is installed (default `~/.claude/skills/video-notes`) |
+| `VIDEO_LEARN_SKILL_ROOTS` | Extra skill folders to compare against (`:`-separated) |
 
 ## Safety
 
@@ -63,9 +70,12 @@ Sentences in a video addressed to the AI processing it are treated as prompt inj
 
 ## Privacy
 
-Everything runs on your machine. The two scripts in this repo only read your skill folders and write to a local Markdown file. They make no network requests.
+What leaves your machine, and when:
 
-Transcripts come from video-notes. It uses YouTube subtitles when available. For videos without subtitles it can fall back to the OpenAI Whisper API, which uploads the audio to OpenAI with **your own** API key. That fallback runs only if you set `OPENAI_API_KEY`.
+- **The two scripts in this repo** make no network requests. They only read your skill folders and write local Markdown files.
+- **YouTube subtitles** are downloaded by video-notes through `yt-dlp`.
+- **Audio transcription.** Local video files, and videos without subtitles, need transcription. video-notes does this with the OpenAI Whisper API, which uploads the audio to OpenAI with **your own** API key. video-learn hides your key on the first try and asks you before any audio is uploaded.
+- **Your AI model.** Like any skill, the transcript and the parts of your skills, instruction files, and memory that the agent reads during the comparison are sent to the model provider you use with Claude Code.
 
 ## Content and copyright
 

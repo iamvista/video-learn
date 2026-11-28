@@ -14,7 +14,7 @@ video-learn 的預設做法正好相反：
 
 - **先比對。** 每個做法都要查過已安裝 skill、指令檔和記憶，才能下判定。查到的 skill 會打開來讀，不是只看一行描述。
 - **四種判定。** 已經有、補強、全新、不採用，每一項都附證據。
-- **只寫草稿，不安裝。** 草稿放在所有 skills 資料夾之外，AI 不可能載入沒核准的草稿。每份草稿都附一個驗收情境。
+- **只寫草稿，不安裝。** 草稿放在所有 skills 資料夾之外，預設情況下 AI 不會載入沒核准的草稿。每份草稿都附一個驗收情境。
 - **0 份草稿是常態。** 「你已經有了」本身就是有用的答案，省下你的時間。
 
 ## 環境需求
@@ -44,12 +44,19 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 
 | 產出 | 預設位置 |
 |---|---|
-| 筆記 | `~/video-learn/notes/<上傳日期>-<slug>.md` |
-| 逐字稿 | `~/video-learn/notes/<上傳日期>-<slug>-transcript.md` |
+| 筆記 | `~/video-learn/notes/<日期>-<slug>.md` |
+| 逐字稿 | `~/video-learn/notes/<日期>-<slug>-transcript.md` |
+| 逐字稿快取 | `~/video-learn/cache/` |
 | 草稿（有需要才產生） | `~/video-learn/drafts/<日期>-<slug>/` |
 | 學習紀錄 | `~/video-learn/LEARNING-LOG.md` |
 
-用 `VIDEO_LEARN_HOME` 改整個資料夾位置，或分別設定 `VIDEO_LEARN_NOTES_DIR`、`VIDEO_LEARN_DRAFTS_DIR`（例如把筆記指到 Obsidian 知識庫）。
+| 環境變數 | 用途 |
+|---|---|
+| `VIDEO_LEARN_HOME` | 整個資料夾位置（預設 `~/video-learn`） |
+| `VIDEO_LEARN_NOTES_DIR` | 筆記位置，例如指到 Obsidian 知識庫 |
+| `VIDEO_LEARN_DRAFTS_DIR` | 草稿位置，不可放在任何 `skills/` 資料夾內，否則 skill 會拒絕寫入 |
+| `VIDEO_NOTES_DIR` | video-notes 安裝位置（預設 `~/.claude/skills/video-notes`） |
+| `VIDEO_LEARN_SKILL_ROOTS` | 額外要比對的 skill 資料夾（以 `:` 分隔） |
 
 ## 安全設計
 
@@ -63,13 +70,16 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 
 ## 隱私
 
-全部在你的電腦上執行。這個 repo 的兩支腳本只會讀取 skills 資料夾、寫入本機的 Markdown 檔，不發出任何網路連線。
+哪些資料會離開你的電腦、什麼時候：
 
-逐字稿由 video-notes 取得，有字幕就用 YouTube 字幕。沒有字幕的影片可以改用 OpenAI Whisper API，這時音訊會用**你自己的** API key 上傳到 OpenAI。只有你設定了 `OPENAI_API_KEY` 才會走這條路。
+- **這個 repo 的兩支腳本**不發出任何網路連線，只讀取 skills 資料夾、寫入本機 Markdown 檔。
+- **YouTube 字幕**由 video-notes 透過 `yt-dlp` 下載。
+- **音訊轉錄。** 本機影片檔和沒有字幕的影片需要轉錄，video-notes 會用 OpenAI Whisper API，音訊會用**你自己的** API key 上傳到 OpenAI。video-learn 第一次執行時會先隱藏你的 key，要上傳音訊之前一定先問你。
+- **你使用的 AI 模型。** 和所有 skill 一樣，逐字稿以及比對時讀到的 skill、指令檔、記憶內容，會送到你在 Claude Code 使用的模型服務。
 
 ## 內容與著作權
 
-這個 skill 只為你個人學習抓取字幕與影片資訊，不轉散布任何影片內容。筆記和逐字稿都留在你的電腦上。請遵守各平臺的使用條款、尊重影片創作者的權利，未經同意請勿公開轉貼逐字稿。
+這個 skill 只為你個人學習抓取字幕與影片資訊，不重新散布任何影片內容。筆記和逐字稿都留在你的電腦上。請遵守各平臺的使用條款、尊重影片創作者的權利，未經同意請勿公開轉貼逐字稿。
 
 ## 測試
 
