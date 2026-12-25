@@ -1,6 +1,6 @@
 # video-learn
 
-[English](README.md) · **繁體中文**
+[English](README.md) · **繁體中文** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 一個 [Claude Code](https://claude.com/claude-code) skill。它替你看完教學影片，再把影片裡每個做法拿去和**你現有的設定**逐條比對：已安裝的 skill、指令檔，以及 AI 的記憶。最後給你一張表，告訴你哪些你早就有、哪些值得補強、哪些是真的新東西。
 

@@ -1,6 +1,6 @@
 # video-learn
 
-**English** · [繁體中文](README.zh-TW.md)
+**English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 A [Claude Code](https://claude.com/claude-code) skill that watches a tutorial video for you, then compares every technique in it against **what your setup already has**: your installed skills, your instruction files, and your agent's memory. You get a table that says what you already have, what is worth improving, and what is genuinely new.
 
