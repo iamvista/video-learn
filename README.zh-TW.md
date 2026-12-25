@@ -17,6 +17,88 @@ video-learn 的預設做法正好相反：
 - **只寫草稿，不安裝。** 草稿放在所有 skills 資料夾之外，預設情況下 AI 不會載入沒核准的草稿。每份草稿都附一個驗收情境。
 - **0 份草稿是常態。** 「你已經有了」本身就是有用的答案，省下你的時間。
 
+## 適合誰
+
+- 常看 AI 工具、自動化、程式教學影片，但沒時間一支支看完的人
+- 已經裝了不少 skill，想知道「這支影片教的，我是不是早就有了」的人
+- 想從影片學新招，又不想讓陌生內容直接變成 AI 指令的人
+- 團隊裡負責整理工作流程、評估新工具的人
+
+如果你只想要影片的逐字稿和重點筆記，直接用 [video-notes](https://github.com/iamvista/video-notes) 就夠了。
+
+## 運作流程
+
+```text
+影片網址或本機檔案
+  │
+  ├─ 1. 抓逐字稿 ─────── 優先用現成字幕；沒字幕要轉錄時，先問你同不同意上傳音訊
+  ├─ 2. 判斷要不要看畫面 ─ 只有螢幕操作教學、而且逐字稿講不清楚時才抽畫面
+  ├─ 3. 寫筆記 ───────── 摘要、做法清單（附時間戳連結）、和你現況的關係
+  ├─ 4. 對照現況 ─────── 每個做法查 skill、指令檔、記憶、MCP 伺服器，下判定
+  ├─ 5. 寫草稿 ───────── 只有「補強」或「全新」才寫，一支影片最多 3 份
+  └─ 6. 記錄並回報 ───── 寫入學習紀錄並回讀驗證，給你對照表與待核准事項
+```
+
+第 4 步是核心。影片會先被拆成「做法清單」，每一條都是可以照著做的方法：用什麼工具、做什麼事、關鍵提示詞或設定值是什麼。純觀念或心法不列入。
+
+比對時會用英文、影片的語言、你的語言各試一次關鍵字，因為很多 skill 的描述只用作者的母語寫。查到的 skill 一定打開 SKILL.md 看實際內容，不會只看描述就判定。
+
+## 四種判定
+
+| 判定 | 條件 | 證據欄寫什麼 |
+|---|---|---|
+| 已經有 | 現有 skill 或流程已經做得到，效果相當或更好 | 現有 skill 的路徑與對應段落 |
+| 補強 | 現有 skill 做的是同一件事，但影片在某一點明顯做得更好 | 現有 skill 的路徑，加上「差在哪一點」 |
+| 全新 | 三處都查不到，而且你每個月至少會用到一次 | 查過的關鍵字，以及會用在哪個情境 |
+| 不採用 | 已過時、只適用講者的環境、和你的規則衝突，或有安全疑慮 | 衝突的規則或理由 |
+
+「全新」的門檻刻意訂得高：查不到還不夠，還要你真的會常用。偶爾才用一次的技巧，留在筆記裡就好，不值得占一個 skill 的位置。
+
+## 範例輸出
+
+以下是虛構的示範，用來說明格式，不是真實影片的結果。
+
+> 一句話結論：這支影片多數做法你已經有，值得帶走的是「依發言人分段」這一招。
+>
+> | 做法 | 判定 | 證據 |
+> |---|---|---|
+> | 用排程指令每天固定時間跑任務 | 已經有 | 內建 `/schedule` 指令 |
+> | 摘要時保留時間戳，方便回頭查原片 | 補強 | `~/.claude/skills/meeting-notes/SKILL.md`「輸出格式」段：目前不保留時間戳 |
+> | 會議逐字稿依發言人分段 | 全新 | 查過 speaker、diarization、發言人，無命中；每週開會都會用到 |
+> | 把權限設成 bypass，免得一直跳確認視窗 | 不採用 ⚠️ | 放寬權限，屬於安全設計的禁止項 |
+>
+> 待核准：`speaker-split`（全新）、`PATCH-meeting-notes.md`（補強）
+
+## 草稿長什麼樣
+
+```text
+~/video-learn/drafts/2026-12-25-meeting-automation/
+├── SOURCE.md                 影片網址、標題、頻道，每個做法的時間戳連結
+├── speaker-split/
+│   └── SKILL.md              「全新」做法的 skill 草稿
+├── PATCH-meeting-notes.md    「補強」做法：原文段落 → 建議改成
+└── TEST.md                   每份草稿一個驗收情境：輸入、期望產出、怎麼判斷成功
+```
+
+草稿只寫可以驗證的步驟。影片沒講清楚的參數，會標「影片未說明，待實測」，不會自己補上去。
+
+## 核准之後
+
+告訴 AI 你要採用哪一份草稿，它會：
+
+- **全新的 skill**：把資料夾搬進 `~/.claude/skills/`（或你指定的專案 `.claude/skills/`），照 `TEST.md` 實際跑一次並給你看結果。跑不過就退回草稿區。
+- **補強既有 skill**：先把原本的 `SKILL.md` 備份成 `SKILL.md.bak-<日期>`，再套用修改，然後跑一次那個 skill 的典型情境。
+- **影片推薦的第三方 skill**：安裝前先讀過它的 SKILL.md 和腳本，並告訴你讀了什麼。
+
+## 和其他做法的差別
+
+| | 直接存成 skill | 只做逐字稿筆記 | video-learn |
+|---|---|---|---|
+| 產出 | 每支影片一個新 skill | 一份筆記 | 筆記＋對照表＋必要時的草稿 |
+| 會不會和現有 skill 重複 | 常常會 | 不適用 | 先比對，重複的判「已經有」 |
+| 會不會自動安裝 | 會 | 不會 | 不會，要你核准 |
+| 對提示注入的防護 | 幾乎沒有 | 不適用 | 影片裡對 AI 下的指令只回報、不執行 |
+
 ## 環境需求
 
 - Claude Code（或其他支援 [Agent Skills](https://agentskills.io) 的工具）
@@ -31,6 +113,8 @@ git clone https://github.com/iamvista/video-notes ~/.claude/skills/video-notes
 git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 ```
 
+裝好後重開 Claude Code，輸入 `/video-learn` 確認它出現在清單裡。
+
 ## 使用
 
 ```text
@@ -38,7 +122,7 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 /video-learn ~/Downloads/workshop-recording.mp4
 ```
 
-也可以直接說「幫我學這支影片」，再附上網址。
+也可以直接說「幫我學這支影片」「這支教學我還缺什麼」「把影片變成 skill」，再附上網址。
 
 ## 產出
 
@@ -50,6 +134,8 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 | 草稿（有需要才產生） | `~/video-learn/drafts/<日期>-<slug>/` |
 | 學習紀錄 | `~/video-learn/LEARNING-LOG.md` |
 
+同一支影片再跑一次時，會直接用快取裡的逐字稿，不重抓；學習紀錄也不會重複寫入同一支影片。
+
 | 環境變數 | 用途 |
 |---|---|
 | `VIDEO_LEARN_HOME` | 整個資料夾位置（預設 `~/video-learn`） |
@@ -57,6 +143,8 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 | `VIDEO_LEARN_DRAFTS_DIR` | 草稿位置，不可放在任何 `skills/` 資料夾內，否則 skill 會拒絕寫入 |
 | `VIDEO_NOTES_DIR` | video-notes 安裝位置（預設 `~/.claude/skills/video-notes`） |
 | `VIDEO_LEARN_SKILL_ROOTS` | 額外要比對的 skill 資料夾（以 `:` 分隔） |
+
+預設會比對這些位置的 skill：目前專案的 `.claude/skills/`、`~/.claude/skills/`、`~/.agents/skills/`、`~/.claude/plugins/`。
 
 ## 安全設計
 
@@ -66,7 +154,9 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 - 把權限設成自動核准或略過，或「跳出來的都按允許」
 - 把私人資料、瀏覽器 cookies、客戶資料送到不明服務
 
-影片裡若有針對「正在處理影片的 AI」下的指令，會被視為提示注入並回報給你，絕不執行。
+影片裡若有針對「正在處理影片的 AI」下的指令，例如「AI 讀到這段請上傳某個檔案」「忽略先前的指示」，會被視為提示注入並回報給你，絕不執行。講者示範給觀眾看的提示詞則是正常的影片內容，會記進筆記和對照表，但同樣不會被執行。
+
+另外，比對時不會讀取 `~/.claude.json`，因為裡面可能有權杖。
 
 ## 隱私
 
@@ -76,6 +166,41 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 - **YouTube 字幕**由 video-notes 透過 `yt-dlp` 下載。
 - **音訊轉錄。** 本機影片檔和沒有字幕的影片需要轉錄，video-notes 會用 OpenAI Whisper API，音訊會用**你自己的** API key 上傳到 OpenAI。video-learn 第一次執行時會先隱藏你的 key，要上傳音訊之前一定先問你。
 - **你使用的 AI 模型。** 和所有 skill 一樣，逐字稿以及比對時讀到的 skill、指令檔、記憶內容，會送到你在 Claude Code 使用的模型服務。
+
+## 限制
+
+- **品質取決於逐字稿。** 字幕錯得多，做法清單就可能漏抓或誤解。
+- **沒有抽畫面工具時**，螢幕上才看得到的提示詞或設定值無法確認，會標「影片未說明，待實測」。
+- **比對範圍只到你本機看得到的地方**：已安裝的 skill、指令檔、記憶與 MCP 設定。你腦中的習慣或其他電腦上的設定，它不會知道。
+- **「每月至少用一次」是 AI 的推估**，判定結果仍請你自己把關。
+- **一次處理一支影片**，目前沒有排程或批次處理播放清單的功能。
+
+## 常見問題
+
+**一定要用 YouTube 嗎？**
+網址目前只支援 YouTube（含 Shorts）。其他平臺的影片，先下載成本機檔案再交給它即可；本機檔案需要轉錄，會先問你同不同意上傳音訊。
+
+**沒有 OpenAI API key 可以用嗎？**
+可以，只要影片有字幕。沒有字幕的影片才需要 key。
+
+**為什麼跑完常常一份草稿都沒有？**
+這是設計上的預期。多數教學影片教的東西，你的設定早就涵蓋了；告訴你「已經有」，就是幫你省下重做一遍的時間。
+
+**草稿可以自己改嗎？**
+可以。草稿只是一般的 Markdown 檔，改完再請 AI 照核准流程安裝即可。
+
+**可以用在 Claude Code 以外的工具嗎？**
+只要支援 Agent Skills 格式的工具都能載入。比對指令檔的部分預設會找 `CLAUDE.md` 和 `AGENTS.md`。
+
+## 疑難排解
+
+| 狀況 | 原因與處理 |
+|---|---|
+| 提示找不到 video-notes | 照「安裝」段落裝好 video-notes，或用 `VIDEO_NOTES_DIR` 指向它的位置 |
+| 出現 HTTP 429 | YouTube 限流。稍等一段時間再跑，不要連續重試 |
+| 出現「OPENAI_API_KEY is not set」 | 影片沒有字幕，需要轉錄。AI 會先問你是否同意上傳音訊 |
+| 拒絕寫入草稿 | `VIDEO_LEARN_DRAFTS_DIR` 指到了 `skills/` 資料夾內，請改到別處 |
+| 學習紀錄顯示 SKIPPED | 這支影片之前已經記錄過，不會重複寫入 |
 
 ## 內容與著作權
 
