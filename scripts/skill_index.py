@@ -10,8 +10,12 @@ keywords, only skills whose name or description matches at least one keyword are
 printed. ASCII keywords match whole words, case-insensitively ("frame" does not
 match "framework"); non-ASCII keywords (e.g. Chinese) match as substrings.
 
-Extra roots can be added with the VIDEO_LEARN_SKILL_ROOTS environment variable
-(os.pathsep-separated). Read-only: this script never writes anything.
+Covers both Claude Code and Codex locations: `.claude/skills` and `.agents/skills`
+in every folder from the current directory up to the repository root, then the
+personal folders (~/.claude/skills, ~/.agents/skills, $CODEX_HOME/skills),
+~/.claude/plugins and /etc/codex/skills. Extra roots can be added with the
+VIDEO_LEARN_SKILL_ROOTS environment variable (os.pathsep-separated).
+Read-only: this script never writes anything.
 """
 import os
 import pathlib
@@ -24,17 +28,39 @@ DESC = re.compile(r"^description:\s*(.+?)(?=^\w[\w-]*:|\Z)", re.M | re.S)
 SKIP_PARTS = {"node_modules", ".venv", ".git"}
 
 
-def default_roots():
+def project_dirs(cwd):
+    """Folders from cwd up to the repository root (the first ancestor holding .git).
+
+    Outside a repository, only cwd itself, matching how Codex scans project skills.
+    """
+    cwd = pathlib.Path(cwd).resolve()
+    chain = [cwd, *cwd.parents]
+    for i, d in enumerate(chain):
+        if (d / ".git").exists():
+            return chain[: i + 1]
+    return [cwd]
+
+
+def default_roots(cwd=None):
     home = pathlib.Path.home()
-    roots = [
-        pathlib.Path.cwd() / ".claude" / "skills",
+    codex_home = pathlib.Path(os.environ.get("CODEX_HOME", home / ".codex")).expanduser()
+    roots = []
+    for d in project_dirs(cwd or pathlib.Path.cwd()):
+        roots += [d / ".claude" / "skills", d / ".agents" / "skills"]
+    roots += [
         home / ".claude" / "skills",
         home / ".agents" / "skills",
+        codex_home / "skills",
         home / ".claude" / "plugins",
+        pathlib.Path("/etc/codex/skills"),
     ]
     extra = os.environ.get("VIDEO_LEARN_SKILL_ROOTS", "")
     roots += [pathlib.Path(p).expanduser() for p in extra.split(os.pathsep) if p]
-    return roots
+    unique = []
+    for r in roots:
+        if r not in unique:
+            unique.append(r)
+    return unique
 
 
 def parse_skill(path):
@@ -50,7 +76,8 @@ def parse_skill(path):
     name = NAME.search(fm)
     desc = DESC.search(fm)
     n = name.group(1).strip().strip("\"'") if name else path.parent.name
-    d = re.sub(r"\s+", " ", desc.group(1)).strip().strip("\"'") if desc else ""
+    d = re.sub(r"\s+", " ", desc.group(1)).strip() if desc else ""
+    d = re.sub(r"^[|>][+-]?\s*", "", d).strip("\"'")  # YAML block scalars: description: | or >
     return n, d
 
 
@@ -69,7 +96,7 @@ def collect(roots):
             if SKIP_PARTS & set(f.parts):
                 continue
             parsed = parse_skill(f)
-            if parsed and parsed[0] not in seen:  # first root wins: project > personal > plugin
+            if parsed and parsed[0] not in seen:  # first root wins: project > personal > plugin > admin
                 seen[parsed[0]] = (parsed[1][:220], str(f))
     return seen
 

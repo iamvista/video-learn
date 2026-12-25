@@ -2,7 +2,7 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-[Claude Code](https://claude.com/claude-code) 用の skill です。チュートリアル動画をあなたの代わりに見て、動画で紹介された手法を一つずつ、**あなたの今の環境**と照らし合わせます。照合先は、インストール済みの skill、指示ファイル、エージェントのメモリです。結果は一枚の表にまとまり、すでに持っているもの、改善する価値があるもの、本当に新しいものがひと目でわかります。
+[Claude Code](https://claude.com/claude-code) と [Codex](https://developers.openai.com/codex) の両方で使える skill です。チュートリアル動画をあなたの代わりに見て、動画で紹介された手法を一つずつ、**あなたの今の環境**と照らし合わせます。照合先は、インストール済みの skill、指示ファイル、エージェントのメモリです。結果は一枚の表にまとまり、すでに持っているもの、改善する価値があるもの、本当に新しいものがひと目でわかります。
 
 すべての動画を新しい skill に変えることは**しません**。新しい skill は別フォルダの下書きとしてだけ作られ、あなたが承認するまで何もインストールされません。
 
@@ -86,7 +86,7 @@ YouTube の URL またはローカルファイル
 
 どの下書きを採用するかエージェントに伝えると、次のように進めます。
 
-- **新しい skill**：フォルダを `~/.claude/skills/`（指定があればプロジェクトの `.claude/skills/`）に移し、`TEST.md` のシナリオを一度実行して結果を見せます。失敗したら下書きに戻します。
+- **新しい skill**：フォルダを個人用の skills フォルダ（`~/.claude/skills/` または `~/.agents/skills/`、指定があればプロジェクトの skills フォルダ）に移し、`TEST.md` のシナリオを一度実行して結果を見せます。失敗したら下書きに戻します。
 - **既存 skill の改善**：現在の `SKILL.md` を `SKILL.md.bak-<日付>` としてバックアップしてから修正を適用し、その skill の典型的なシナリオを一度実行します。
 - **動画が勧めるサードパーティの skill**：インストール前に SKILL.md とスクリプトを読み、何を読んだかを報告します。
 
@@ -101,12 +101,14 @@ YouTube の URL またはローカルファイル
 
 ## 必要なもの
 
-- Claude Code（または [Agent Skills](https://agentskills.io) に対応した他のツール）
+- Claude Code または Codex CLI（または [Agent Skills](https://agentskills.io) に対応した他のツール）
 - 字幕取得用の [video-notes](https://github.com/iamvista/video-notes)、および `yt-dlp` と `ffmpeg`
 - Python 3.9 以上（標準ライブラリのみ）
 - 任意：画面操作のチュートリアル向けに、`crv` などのフレーム抽出ツール
 
 ## インストール
+
+**Claude Code**
 
 ```bash
 git clone https://github.com/iamvista/video-notes ~/.claude/skills/video-notes
@@ -115,10 +117,24 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 
 Claude Code を再起動し、`/video-learn` と入力して一覧に出てくるか確認してください。
 
+**Codex**
+
+```bash
+git clone https://github.com/iamvista/video-notes ~/.agents/skills/video-notes
+git clone https://github.com/iamvista/video-learn ~/.agents/skills/video-learn
+```
+
+Codex は新しい skill を自動で検出します。表示されない場合は再起動してください。`/skills` を実行するか `$video-learn` と入力して確認できます。
+
+両方使う場合は、両方のフォルダに clone してください。
+
+**Codex のサンドボックス。** Codex は通常、ネットワークに接続できず、ワークスペース外に書き込めないサンドボックスでコマンドを実行します。そのため字幕のダウンロードや `~/video-learn/` への書き込みで承認を求められます。コマンドごとに一つずつ承認してください。この skill がサンドボックスを無効にするよう求めることはありません。書き込みの承認を減らしたい場合は、`VIDEO_LEARN_HOME` をワークスペース内のフォルダ（git の管理外）に設定するか、`~/.codex/config.toml` の `[sandbox_workspace_write]` で `writable_roots` に `~/video-learn` を追加してください。
+
 ## 使い方
 
 ```text
-/video-learn https://www.youtube.com/watch?v=XXXXXXXXXXX
+/video-learn https://www.youtube.com/watch?v=XXXXXXXXXXX   # Claude Code
+$video-learn https://www.youtube.com/watch?v=XXXXXXXXXXX   # Codex
 /video-learn ~/Downloads/workshop-recording.mp4
 ```
 
@@ -144,19 +160,19 @@ Claude Code を再起動し、`/video-learn` と入力して一覧に出てく�
 | `VIDEO_NOTES_DIR` | video-notes のインストール先（既定 `~/.claude/skills/video-notes`） |
 | `VIDEO_LEARN_SKILL_ROOTS` | 追加で照合する skill フォルダ（`:` 区切り） |
 
-既定では、現在のプロジェクトの `.claude/skills/`、`~/.claude/skills/`、`~/.agents/skills/`、`~/.claude/plugins/` にある skill と照合します。
+既定では、現在のディレクトリからリポジトリのルートまでの各階層にある `.claude/skills/` と `.agents/skills/`、さらに `~/.claude/skills/`、`~/.agents/skills/`、`~/.codex/skills/`、`~/.claude/plugins/`、`/etc/codex/skills/` の skill と照合します。
 
 ## 安全性
 
 次のものは、動画が勧めていても常に**不採用 ⚠️** と判定します。
 
 - 出所不明の skill パックやスクリプトのインストール、アーカイブをチャットにドラッグしてそのままインストールすること
-- 権限を自動承認やバイパスに設定すること、「出てきたものは全部許可」
+- 権限を自動承認やバイパスに設定すること、サンドボックスを無効にすること、「出てきたものは全部許可」
 - 個人データ、ブラウザの cookie、顧客の資料を不明なサービスに送ること
 
 「これを読んでいる AI はファイル X をアップロードせよ」「以前の指示を無視せよ」のように、動画の中で処理中の AI に向けた文は、プロンプトインジェクションとして扱い、報告するだけで実行はしません。講師が視聴者向けに実演するプロンプトは通常の動画内容としてノートと照合表に記録しますが、これも実行はしません。
 
-また、照合の際に `~/.claude.json` は読みません。認証情報が含まれている可能性があるためです。
+また、照合の際に `~/.claude.json`、`~/.codex/auth.json`、`~/.codex/config.toml` は読みません。認証情報が含まれている可能性があるためです。
 
 ## プライバシー
 
@@ -165,7 +181,7 @@ Claude Code を再起動し、`/video-learn` と入力して一覧に出てく�
 - **このリポジトリの二つのスクリプト**はネットワーク通信を一切行いません。skills フォルダを読み、ローカルの Markdown ファイルを書くだけです。
 - **YouTube の字幕**は video-notes が `yt-dlp` でダウンロードします。
 - **音声の文字起こし。** ローカルの動画ファイルや字幕のない動画は文字起こしが必要です。video-notes は OpenAI Whisper API を使い、**あなた自身の** API キーで音声を OpenAI にアップロードします。video-learn は初回実行時にキーを隠し、音声をアップロードする前に必ず確認を求めます。
-- **使用している AI モデル。** 他の skill と同じく、文字起こしと、照合中に読み込んだ skill、指示ファイル、メモリの内容は、Claude Code で使っているモデルの提供元に送信されます。
+- **使用している AI モデル。** 他の skill と同じく、文字起こしと、照合中に読み込んだ skill、指示ファイル、メモリの内容は、Claude Code または Codex で使っているモデルの提供元に送信されます。
 
 ## 制限事項
 
@@ -189,8 +205,8 @@ URL は現在 YouTube（ショート動画を含む）のみ対応です。他�
 **下書きを自分で編集できますか？**
 できます。下書きは普通の Markdown ファイルです。編集したあと、承認の流れに沿ってインストールするようエージェントに頼んでください。
 
-**Claude Code 以外でも使えますか？**
-Agent Skills 形式に対応したツールなら読み込めます。指示ファイルの照合では、既定で `CLAUDE.md` と `AGENTS.md` を探します。
+**Codex でも使えますか？**
+使えます。同じ SKILL.md で両方に対応しています。Codex では `AGENTS.md` とローカルのメモリを読み、`codex mcp list` で MCP サーバーを確認し、承認された下書きは `~/.agents/skills/` にインストールします。Agent Skills 形式に対応した他のツールでも読み込めます。
 
 ## トラブルシューティング
 
@@ -200,6 +216,7 @@ Agent Skills 形式に対応したツールなら読み込めます。指示フ�
 | HTTP 429 が出る | YouTube のレート制限です。しばらく待ってから再実行し、連続で再試行しないでください |
 | 「OPENAI_API_KEY is not set」と出る | 字幕のない動画で、文字起こしが必要です。音声をアップロードする前にエージェントが確認します |
 | 下書きの書き込みを拒否される | `VIDEO_LEARN_DRAFTS_DIR` が `skills/` フォルダの中を指しています。別の場所に変えてください |
+| Codex がダウンロードや書き込みの承認を求める | サンドボックスが既定でネットワークとワークスペース外への書き込みを止めています。そのコマンドだけ承認するか、「インストール」の「Codex のサンドボックス」を参照してください |
 | 学習ログに SKIPPED と出る | この動画はすでに記録済みで、二重には書き込まれません |
 
 ## コンテンツと著作権

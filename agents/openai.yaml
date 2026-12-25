@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video Learn"
+  short_description: "Learn a tutorial video by comparing it with the skills you already have. Drafts only, nothing installed without approval."
+  default_prompt: "Learn this tutorial video for me and tell me what my setup is missing:"

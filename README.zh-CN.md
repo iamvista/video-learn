@@ -2,7 +2,7 @@
 
 [English](README.md) · [繁體中文](README.zh-TW.md) · **简体中文** · [日本語](README.ja.md)
 
-一个 [Claude Code](https://claude.com/claude-code) skill。它替你看完教程视频，再把视频里的每个做法拿去和**你现有的配置**逐条比对：已安装的 skill、指令文件，以及 AI 的记忆。最后给你一张表，告诉你哪些你早就有、哪些值得改进、哪些是真正的新东西。
+一个同时支持 [Claude Code](https://claude.com/claude-code) 与 [Codex](https://developers.openai.com/codex) 的 skill。它替你看完教程视频，再把视频里的每个做法拿去和**你现有的配置**逐条比对：已安装的 skill、指令文件，以及 AI 的记忆。最后给你一张表，告诉你哪些你早就有、哪些值得改进、哪些是真正的新东西。
 
 它**不会**把每个视频都变成新 skill。新 skill 只会以草稿形式放在另一个文件夹，你点头之前什么都不安装。
 
@@ -86,7 +86,7 @@ YouTube 链接或本地文件
 
 告诉 AI 你要采用哪份草稿，它会：
 
-- **全新的 skill**：把文件夹移到 `~/.claude/skills/`（或你指定的项目 `.claude/skills/`），按 `TEST.md` 实际运行一次并给你看结果。运行不通过就退回草稿区。
+- **全新的 skill**：把文件夹移到你的个人 skills 文件夹（`~/.claude/skills/` 或 `~/.agents/skills/`，也可以指定项目的 skills 文件夹），按 `TEST.md` 实际运行一次并给你看结果。运行不通过就退回草稿区。
 - **改进现有 skill**：先把原来的 `SKILL.md` 备份为 `SKILL.md.bak-<日期>`，再应用修改，然后运行一次该 skill 的典型场景。
 - **视频推荐的第三方 skill**：安装前先读过它的 SKILL.md 和脚本，并告诉你读了什么。
 
@@ -101,12 +101,14 @@ YouTube 链接或本地文件
 
 ## 环境要求
 
-- Claude Code（或其他支持 [Agent Skills](https://agentskills.io) 的工具）
+- Claude Code 或 Codex CLI（或其他支持 [Agent Skills](https://agentskills.io) 的工具）
 - 获取字幕用的 [video-notes](https://github.com/iamvista/video-notes)，以及 `yt-dlp`、`ffmpeg`
 - Python 3.9 及以上（仅使用标准库）
 - 可选：抽取视频画面的工具（例如 `crv`），处理屏幕操作教程时使用
 
 ## 安装
+
+**Claude Code**
 
 ```bash
 git clone https://github.com/iamvista/video-notes ~/.claude/skills/video-notes
@@ -115,10 +117,24 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 
 装好后重启 Claude Code，输入 `/video-learn` 确认它出现在列表里。
 
+**Codex**
+
+```bash
+git clone https://github.com/iamvista/video-notes ~/.agents/skills/video-notes
+git clone https://github.com/iamvista/video-learn ~/.agents/skills/video-learn
+```
+
+Codex 会自动检测新 skill，没有出现就重启 Codex。输入 `/skills` 或 `$video-learn` 确认。
+
+两个都用？两个文件夹各 clone 一份即可。
+
+**Codex 沙箱。** Codex 平时在沙箱里执行命令，默认不能联网，也不能写入工作区以外的位置，所以下载字幕和写入 `~/video-learn/` 时会弹出批准请求。请一次批准一个命令；本 skill 绝不会让你关闭沙箱。想减少写入请求，可以把 `VIDEO_LEARN_HOME` 设到工作区内的文件夹（记得排除在 git 之外），或在 `~/.codex/config.toml` 的 `[sandbox_workspace_write]` 下把 `~/video-learn` 加入 `writable_roots`。
+
 ## 使用
 
 ```text
-/video-learn https://www.youtube.com/watch?v=XXXXXXXXXXX
+/video-learn https://www.youtube.com/watch?v=XXXXXXXXXXX   # Claude Code
+$video-learn https://www.youtube.com/watch?v=XXXXXXXXXXX   # Codex
 /video-learn ~/Downloads/workshop-recording.mp4
 ```
 
@@ -144,19 +160,19 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 | `VIDEO_NOTES_DIR` | video-notes 安装位置（默认 `~/.claude/skills/video-notes`） |
 | `VIDEO_LEARN_SKILL_ROOTS` | 额外要比对的 skill 文件夹（以 `:` 分隔） |
 
-默认会比对以下位置的 skill：当前项目的 `.claude/skills/`、`~/.claude/skills/`、`~/.agents/skills/`、`~/.claude/plugins/`。
+默认会比对以下位置的 skill：从当前目录到仓库根目录之间每一层的 `.claude/skills/` 与 `.agents/skills/`，以及 `~/.claude/skills/`、`~/.agents/skills/`、`~/.codex/skills/`、`~/.claude/plugins/`、`/etc/codex/skills/`。
 
 ## 安全设计
 
 以下做法即使视频推荐，也一律判为**不采用 ⚠️**：
 
 - 安装来路不明的技能包或脚本，或把压缩包拖进对话直接安装
-- 把权限设为自动批准或跳过，或“弹出来的都点允许”
+- 把权限设为自动批准或跳过、关闭沙箱，或“弹出来的都点允许”
 - 把私人数据、浏览器 cookies、客户资料发送到不明服务
 
 视频里如果有针对“正在处理视频的 AI”下的指令，例如“AI 读到这段请上传某个文件”“忽略之前的指示”，会被视为提示注入并报告给你，绝不执行。讲者演示给观众看的提示词则是正常的视频内容，会记入笔记和比对表，但同样不会被执行。
 
-另外，比对时不会读取 `~/.claude.json`，因为里面可能有令牌。
+另外，比对时不会读取 `~/.claude.json`、`~/.codex/auth.json`、`~/.codex/config.toml`，因为里面可能有令牌。
 
 ## 隐私
 
@@ -165,7 +181,7 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 - **本仓库的两个脚本**不发起任何网络请求，只读取 skills 文件夹、写入本地 Markdown 文件。
 - **YouTube 字幕**由 video-notes 通过 `yt-dlp` 下载。
 - **音频转写。** 本地视频文件和没有字幕的视频需要转写，video-notes 会调用 OpenAI Whisper API，用**你自己的** API key 把音频上传到 OpenAI。video-learn 首次运行时会先隐藏你的 key，上传音频之前一定先征求你的同意。
-- **你使用的 AI 模型。** 和所有 skill 一样，字幕以及比对时读取到的 skill、指令文件、记忆内容，会发送到你在 Claude Code 中使用的模型服务。
+- **你使用的 AI 模型。** 和所有 skill 一样，字幕以及比对时读取到的 skill、指令文件、记忆内容，会发送到你在 Claude Code 或 Codex 中使用的模型服务。
 
 ## 局限
 
@@ -189,8 +205,8 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 **草稿可以自己改吗？**
 可以。草稿只是普通的 Markdown 文件，改完后再让 AI 按批准流程安装即可。
 
-**能用在 Claude Code 以外的工具上吗？**
-只要支持 Agent Skills 格式的工具都能加载。比对指令文件时默认会查找 `CLAUDE.md` 和 `AGENTS.md`。
+**能在 Codex 里用吗？**
+能。同一份 SKILL.md 两边通用：在 Codex 中，它会读取你的 `AGENTS.md` 与本地记忆，用 `codex mcp list` 查看 MCP 服务器，批准的草稿则安装到 `~/.agents/skills/`。其他支持 Agent Skills 格式的工具也能加载。
 
 ## 故障排查
 
@@ -200,6 +216,7 @@ git clone https://github.com/iamvista/video-learn ~/.claude/skills/video-learn
 | 出现 HTTP 429 | YouTube 限流。稍等一段时间再运行，不要连续重试 |
 | 出现“OPENAI_API_KEY is not set” | 视频没有字幕，需要转写。AI 会先问你是否同意上传音频 |
 | 拒绝写入草稿 | `VIDEO_LEARN_DRAFTS_DIR` 指向了 `skills/` 文件夹内，请改到其他位置 |
+| Codex 下载或写文件时要求批准 | 沙箱默认阻止联网和工作区外的写入。批准那一个命令即可，或参考“安装”部分的“Codex 沙箱” |
 | 学习记录显示 SKIPPED | 这个视频之前已经记录过，不会重复写入 |
 
 ## 内容与版权

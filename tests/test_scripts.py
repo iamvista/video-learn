@@ -24,6 +24,15 @@ class SkillIndexTest(unittest.TestCase):
             self.assertEqual(seen["alpha"][0], "Use when framing a frame.")
             self.assertEqual(seen["beta"][0], "看影片的畫面")
 
+    def test_parses_block_scalar_description(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            self.write(root, "c", "---\nname: gamma\ndescription: |\n  Use when testing.\n  Second line.\n---\n")
+            self.write(root, "d", "---\nname: delta\ndescription: >-\n  Folded text.\n---\n")
+            seen = skill_index.collect([root])
+            self.assertEqual(seen["gamma"][0], "Use when testing. Second line.")
+            self.assertEqual(seen["delta"][0], "Folded text.")
+
     def test_keyword_matching(self):
         self.assertTrue(skill_index.keyword_pattern("frame").search("a frame here"))
         self.assertFalse(skill_index.keyword_pattern("frame").search("a framework"))
@@ -36,6 +45,38 @@ class SkillIndexTest(unittest.TestCase):
             seen = skill_index.collect([pathlib.Path(t1), pathlib.Path(t2)])
             self.assertEqual(seen["same"][0], "first")
 
+
+    def test_project_dirs_stop_at_repo_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp).resolve() / "repo"
+            deep = repo / "a" / "b"
+            deep.mkdir(parents=True)
+            (repo / ".git").mkdir()
+            self.assertEqual(skill_index.project_dirs(deep), [deep, repo / "a", repo])
+
+    def test_project_dirs_outside_repo_is_cwd_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp).resolve()
+            self.assertEqual(skill_index.project_dirs(d), [d])
+
+    def test_default_roots_cover_both_hosts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp).resolve()
+            old = os.environ.get("CODEX_HOME")
+            os.environ["CODEX_HOME"] = str(d / "codexhome")
+            try:
+                roots = skill_index.default_roots(d)
+            finally:
+                if old is None:
+                    del os.environ["CODEX_HOME"]
+                else:
+                    os.environ["CODEX_HOME"] = old
+            home = pathlib.Path.home()
+            for r in [d / ".claude" / "skills", d / ".agents" / "skills",
+                      home / ".claude" / "skills", home / ".agents" / "skills",
+                      d / "codexhome" / "skills"]:
+                self.assertIn(r, roots)
+            self.assertEqual(len(roots), len(set(roots)))
 
 class AppendLogTest(unittest.TestCase):
     def test_append_then_skip_duplicate(self):
